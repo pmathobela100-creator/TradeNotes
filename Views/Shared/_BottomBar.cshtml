@@ -1,0 +1,23 @@
+﻿<!-- Bottom Bar -->
+<div class="bottom-bar">
+    <div class="connection-status">
+        <div class="status-dot"></div>
+        <span>Connected</span>
+    </div>
+    <div>
+        <span>BlueCroc v0.04 | Professional Trading Journal</span>
+    </div>
+    <div>
+        <span>Last sync: <span id="lastSyncTime">@DateTime.Now.ToString("HH:mm")</span></span>
+    </div>
+</div>
+
+<script>
+    // Update last sync time every minute
+    setInterval(function() {
+        const now = new Date();
+        const timeString = now.getHours().toString().padStart(2, '0') + ':' +
+                          now.getMinutes().toString().padStart(2, '0');
+        document.getElementById('lastSyncTime').textContent = timeString;
+    }, 60000);
+</script>

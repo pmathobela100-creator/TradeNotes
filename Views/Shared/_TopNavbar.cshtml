@@ -1,0 +1,47 @@
+﻿@model dynamic
+
+@{
+    // Get stats from ViewBag if available
+    var totalTrades = ViewBag.NavTotalTrades ?? 0;
+    var winRate = ViewBag.NavWinRate ?? 0;
+    var totalPnL = ViewBag.NavTotalPnL ?? 0;
+}
+
+<!-- Top Navbar -->
+<div class="top-navbar">
+    <div class="logo-area" onclick="location.href='@Url.Action("Dashboard", "Trade")'">
+        <span class="logo-text">BlueCroc</span>
+    </div>
+
+    <div class="navbar-actions">
+        <button class="action-icon-btn" onclick="location.href='@Url.Action("Dashboard", "Trade")'">
+            <i class="fas fa-chart-pie"></i>
+            <span>Dashboard</span>
+        </button>
+        <button class="action-icon-btn" onclick="location.href='@Url.Action("New", "Trade")'">
+            <i class="fas fa-plus-circle"></i>
+            <span>New Trade</span>
+        </button>
+        <div class="user-profile" onclick="toggleUserMenu()">
+            <div class="user-avatar">
+                <i class="fas fa-user"></i>
+            </div>
+            <span class="user-name">Trader</span>
+            <i class="fas fa-chevron-down" style="font-size: 10px;"></i>
+        </div>
+    </div>
+</div>
+
+<!-- User Dropdown Menu (Hidden by default) -->
+<div id="userMenu" class="user-dropdown" style="display: none;">
+    <div class="user-dropdown-item" onclick="location.href='@Url.Action("Profile", "Trade")'">
+        <i class="fas fa-user-circle"></i> Profile
+    </div>
+    <div class="user-dropdown-item" onclick="location.href='@Url.Action("Settings", "Trade")'">
+        <i class="fas fa-cog"></i> Settings
+    </div>
+    <hr class="dropdown-divider">
+    <div class="user-dropdown-item" onclick="logout()">
+        <i class="fas fa-sign-out-alt"></i> Logout
+    </div>
+</div>

@@ -1,0 +1,254 @@
+﻿/* ==================== CHART IMAGES ==================== */
+.chart-tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    flex-wrap: wrap;
+}
+
+.chart-tab {
+    padding: 6px 14px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+}
+
+    .chart-tab i {
+        margin-right: 6px;
+    }
+
+    .chart-tab:hover {
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+    }
+
+    .chart-tab.active {
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        color: white;
+        border-color: var(--accent-primary);
+    }
+
+.chart-tab-content {
+    display: none;
+}
+
+    .chart-tab-content.active {
+        display: block;
+    }
+
+.chart-upload-area {
+    padding: 4px 0;
+}
+
+/* Upload Container - Button and Images in same row */
+.upload-container {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    min-height: 120px;
+}
+
+/* Upload Dropzone - 120x120 */
+.upload-dropzone {
+    flex-shrink: 0;
+    width: 120px;
+    height: 120px;
+    border: 2px dashed var(--border-color);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg-input);
+    padding: 10px;
+    text-align: center;
+}
+
+    .upload-dropzone:hover {
+        border-color: var(--accent-primary);
+        background: var(--hover-bg);
+        transform: translateY(-2px);
+    }
+
+    .upload-dropzone i {
+        font-size: 1.8rem;
+        color: var(--accent-primary);
+        margin-bottom: 6px;
+    }
+
+    .upload-dropzone p {
+        margin: 0;
+        font-size: 0.7rem;
+        color: var(--text-muted);
+    }
+
+    .upload-dropzone small {
+        font-size: 0.55rem;
+        color: var(--text-muted);
+    }
+
+.chart-file-input {
+    display: none;
+}
+
+/* Horizontal Scrolling Images - Same size as upload button */
+.chart-slider-wrapper {
+    display: none;
+    flex: 1;
+    min-width: 200px;
+    background: var(--bg-input);
+    border-radius: 8px;
+    padding: 4px;
+    min-height: 120px;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+}
+
+    .chart-slider-wrapper.visible {
+        display: block;
+    }
+
+.chart-slider-track {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding: 4px;
+    height: 120px;
+    align-items: center;
+}
+
+    .chart-slider-track::-webkit-scrollbar {
+        height: 4px;
+    }
+
+    .chart-slider-track::-webkit-scrollbar-track {
+        background: var(--border-color);
+        border-radius: 2px;
+    }
+
+    .chart-slider-track::-webkit-scrollbar-thumb {
+        background: var(--accent-primary);
+        border-radius: 2px;
+    }
+
+/* Preview Items - Same size as upload button (120x120) */
+.slider-preview-item {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid var(--border-color);
+    background: var(--bg-card);
+    transition: all 0.2s;
+}
+
+    .slider-preview-item:hover {
+        border-color: var(--accent-primary);
+        transform: scale(1.02);
+    }
+
+    .slider-preview-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .slider-preview-item .preview-remove {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: rgba(0, 0, 0, 0.75);
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: white;
+        font-size: 10px;
+        transition: all 0.2s;
+        z-index: 5;
+    }
+
+        .slider-preview-item .preview-remove:hover {
+            background: var(--danger);
+            transform: scale(1.1);
+        }
+
+    .slider-preview-item .image-count {
+        position: absolute;
+        bottom: 4px;
+        right: 4px;
+        background: rgba(0, 0, 0, 0.75);
+        border-radius: 12px;
+        padding: 2px 8px;
+        font-size: 0.6rem;
+        color: white;
+        z-index: 5;
+    }
+
+/* Chart Metadata */
+.chart-metadata {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+    .chart-metadata .form-control {
+        width: 100%;
+        padding: 7px 10px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+    }
+
+    .chart-metadata textarea {
+        grid-column: 1 / -1;
+        min-height: 50px;
+    }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .upload-container {
+        flex-direction: column;
+        align-items: stretch;
+        min-height: auto;
+    }
+
+    .upload-dropzone {
+        width: 100%;
+        height: 100px;
+    }
+
+    .chart-slider-wrapper {
+        min-width: 100%;
+        min-height: 100px;
+    }
+
+    .chart-slider-track {
+        height: 100px;
+    }
+
+    .slider-preview-item {
+        width: 100px;
+        height: 100px;
+    }
+}

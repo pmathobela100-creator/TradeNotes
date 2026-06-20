@@ -1,0 +1,81 @@
+﻿/* ==================== FORM GROUPS ==================== */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-group label {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 9px 12px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        font-family: 'Inter', sans-serif;
+        width: 100%;
+        transition: all 0.2s;
+    }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.1);
+        }
+
+    .form-group textarea {
+        resize: vertical;
+        min-height: 60px;
+    }
+
+    .form-group input[readonly] {
+        cursor: default;
+        opacity: 0.7;
+    }
+
+.text-danger {
+    color: var(--danger);
+    font-size: 0.7rem;
+    margin-top: 4px;
+}
+
+/* ==================== DATE/TIME GROUP ==================== */
+.date-time-group {
+    display: flex;
+    gap: 8px;
+}
+
+    .date-time-group .date-input {
+        flex: 2;
+    }
+
+    .date-time-group .time-input {
+        flex: 1;
+    }
+
+input[type="date"],
+input[type="time"] {
+    color-scheme: dark;
+    padding: 9px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}

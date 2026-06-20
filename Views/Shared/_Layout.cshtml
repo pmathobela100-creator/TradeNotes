@@ -1,0 +1,46 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - TradeNotes</title>
+
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Main Layout CSS -->
+    <link rel="stylesheet" href="~/css/layout.css" />
+</head>
+<body>
+    <div class="app-container">
+        <!-- Include Top Navbar -->
+        <partial name="_TopNavbar" />
+
+        <!-- Include Left Sidebar -->
+        <partial name="_LeftSidebar" />
+
+        <!-- Main Content -->
+        <div class="main-area">
+            @RenderBody()
+        </div>
+
+        <!-- Include Right Sidebar -->
+        <partial name="_RightSidebar" />
+
+        <!-- Include Bottom Bar -->
+        <partial name="_BottomBar" />
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- Main Layout JavaScript -->
+    <script src="~/js/layout.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

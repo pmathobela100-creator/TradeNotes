@@ -1,0 +1,98 @@
+﻿/* ==================== DIRECTION BUTTONS ==================== */
+.dir-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.dir-btn {
+    flex: 1;
+    padding: 9px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+    .dir-btn i {
+        margin-right: 6px;
+    }
+
+    .dir-btn.long.active {
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        color: white;
+        border-color: var(--accent-primary);
+    }
+
+    .dir-btn.short.active {
+        background: linear-gradient(135deg, var(--danger), #FF4757);
+        color: white;
+        border-color: var(--danger);
+    }
+
+/* ==================== ORDER TYPE BUTTONS ==================== */
+.order-type-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.order-btn {
+    flex: 1;
+    min-width: 55px;
+    padding: 7px 10px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+
+    .order-btn i {
+        margin-right: 4px;
+    }
+
+    .order-btn.active {
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        color: white;
+        border-color: var(--accent-primary);
+    }
+
+/* ==================== SLEEP BUTTONS ==================== */
+.sleep-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sleep-btn {
+    flex: 1;
+    min-width: 70px;
+    padding: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+    .sleep-btn.active {
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        color: white;
+        border-color: var(--accent-primary);
+    }

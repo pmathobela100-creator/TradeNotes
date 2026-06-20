@@ -1,0 +1,1145 @@
+﻿@model TradeNotes.Models.Trade
+
+@{
+    ViewData["Title"] = $"Trade Details - {Model.Symbol}";
+    ViewBag.CurrentPage = "dashboard";
+    Layout = "_Layout";
+
+    // Create a simple list for the slider to avoid circular references
+    var chartData = new List<dynamic>();
+    if (ViewBag.Charts != null)
+    {
+        foreach (var chart in (IEnumerable<TradeNotes.Models.ChartImage>)ViewBag.Charts)
+        {
+            chartData.Add(new
+            {
+                id = chart.Id,
+                imagePath = chart.ImagePath,
+                title = chart.Title ?? $"{chart.Type} Chart",
+                timeframe = chart.Timeframe ?? "N/A",
+                description = chart.Description ?? "No description provided.",
+                type = chart.Type.ToString()
+            });
+        }
+    }
+}
+
+<div class="details-container">
+    <!-- Header -->
+    <div class="details-header">
+        <div>
+            <a asp-action="Dashboard" class="back-btn">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+            <h1>
+                <i class="fas fa-chart-line"></i> Trade Details
+                <span class="trade-symbol">@Model.Symbol</span>
+                <span class="trade-direction-badge @(Model.Type == TradeNotes.Models.TradeType.Long ? "long" : "short")">
+                    <i class="fas @(Model.Type == TradeNotes.Models.TradeType.Long ? "fa-arrow-up" : "fa-arrow-down")"></i>
+                    @Model.Type
+                </span>
+                <span class="trade-status-badge @(Model.IsClosed ? "closed" : "open")">
+                    <i class="fas @(Model.IsClosed ? "fa-check-circle" : "fa-clock")"></i>
+                    @(Model.IsClosed ? "Closed" : "Open")
+                </span>
+            </h1>
+            <div class="trade-meta-summary">
+                <span><i class="fas fa-calendar-alt"></i> @Model.EntryDate.ToString("MMM dd, yyyy")</span>
+                <span><i class="fas fa-dollar-sign"></i> @Model.EntryPrice.ToString("C")</span>
+                @if (Model.IsClosed)
+                {
+                    <span class="pnl-summary @(Model.ProfitLoss >= 0 ? "positive" : "negative")">
+                        <i class="fas fa-chart-simple"></i> @Model.ProfitLoss.ToString("C") (@Model.ProfitLossPercentage.ToString("F2")%)
+                    </span>
+                }
+                <span><i class="fas fa-layer-group"></i> @Model.Quantity</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-edit">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn-delete">
+                <i class="fas fa-trash"></i> Delete
+            </a>
+        </div>
+    </div>
+
+    <!-- Chart Slider - Full Width -->
+    <div class="chart-slider-section">
+        <div class="chart-slider-header">
+            <h3><i class="fas fa-image"></i> Trade Charts</h3>
+            <a asp-controller="Chart" asp-action="Upload" asp-route-tradeId="@Model.Id" asp-route-type="Analysis" class="btn-add-chart">
+                <i class="fas fa-plus"></i> Add Chart
+            </a>
+        </div>
+
+        <div class="slider-container">
+            @if (chartData.Any())
+            {
+                <!-- Main Image Display -->
+                <div class="main-image-container">
+                    <button class="slider-nav prev" id="prevBtn">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <div class="main-image-wrapper">
+                        <img id="mainImage" src="@chartData.First().imagePath" alt="Trade Chart" />
+                        <div class="image-info" id="imageInfo">
+                            <span class="image-title" id="imageTitle">@chartData.First().title</span>
+                            <span class="image-timeframe" id="imageTimeframe">@chartData.First().timeframe</span>
+                        </div>
+                    </div>
+                    <button class="slider-nav next" id="nextBtn">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Thumbnail Slider -->
+                <div class="thumbnail-slider-container">
+                    <button class="thumbnail-nav prev-thumb" id="prevThumbBtn">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <div class="thumbnail-track-wrapper">
+                        <div class="thumbnail-track" id="thumbnailTrack">
+                            @foreach (var chart in chartData.Select((value, index) => new { value, index }))
+                            {
+                                <div class="thumbnail-item @(chart.index == 0 ? "active" : "")" data-index="@chart.index" data-image="@chart.value.imagePath" data-title="@chart.value.title" data-timeframe="@chart.value.timeframe" data-description="@chart.value.description">
+                                    <img src="@chart.value.imagePath" alt="Thumbnail" />
+                                    <div class="thumbnail-type">
+                                        <i class="fas @(chart.value.type.ToLower() switch
+                                           {
+                                               "pretrade" => "fa-search",
+                                               "entry" => "fa-sign-in-alt",
+                                               "exit" => "fa-sign-out-alt",
+                                               "highertimeframe" => "fa-clock",
+                                               _ => "fa-chart-line"
+                                           })"></i>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <button class="thumbnail-nav next-thumb" id="nextThumbBtn">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Image Description -->
+                <div class="image-description" id="imageDescription">
+                    <p id="descriptionText">@chartData.First().description</p>
+                </div>
+            }
+            else
+            {
+                <div class="no-charts-placeholder">
+                    <i class="fas fa-chart-line"></i>
+                    <p>No charts uploaded for this trade</p>
+                    <a asp-controller="Chart" asp-action="Upload" asp-route-tradeId="@Model.Id" asp-route-type="Analysis" class="btn-upload-first">
+                        <i class="fas fa-upload"></i> Upload Your First Chart
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Trade Information Grid -->
+    <div class="trade-info-grid">
+        <!-- Row 1: Basic Info + Risk Management -->
+        <div class="info-row-grid">
+            <div class="info-section">
+                <h4><i class="fas fa-info-circle"></i> Basic Information</h4>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">Symbol</span>
+                        <span class="value">@Model.Symbol</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Direction</span>
+                        <span class="value direction-badge @(Model.Type == TradeNotes.Models.TradeType.Long ? "long" : "short")">
+                            @Model.Type
+                        </span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Entry Date</span>
+                        <span class="value">@Model.EntryDate.ToString("MMM dd, yyyy HH:mm")</span>
+                    </div>
+                    @if (Model.ExitDate.HasValue)
+                    {
+                        <div class="info-item">
+                            <span class="label">Exit Date</span>
+                            <span class="value">@Model.ExitDate.Value.ToString("MMM dd, yyyy HH:mm")</span>
+                        </div>
+                    }
+                    <div class="info-item">
+                        <span class="label">Quantity</span>
+                        <span class="value">@Model.Quantity</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Entry Price</span>
+                        <span class="value">@Model.EntryPrice.ToString("C")</span>
+                    </div>
+                    @if (Model.ExitPrice > 0)
+                    {
+                        <div class="info-item">
+                            <span class="label">Exit Price</span>
+                            <span class="value">@Model.ExitPrice.ToString("C")</span>
+                        </div>
+                    }
+                    <div class="info-item">
+                        <span class="label">Commission</span>
+                        <span class="value">@Model.Commission.ToString("C")</span>
+                    </div>
+                    <div class="info-item highlight">
+                        <span class="label">Profit/Loss</span>
+                        <span class="value pnl @(Model.ProfitLoss >= 0 ? "positive" : "negative")">
+                            @Model.ProfitLoss.ToString("C")
+                            <small>(@Model.ProfitLossPercentage.ToString("F2")%)</small>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h4><i class="fas fa-shield-alt"></i> Risk Management</h4>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">Stop Loss</span>
+                        <span class="value">@(Model.StopLoss.HasValue ? Model.StopLoss.Value.ToString("C") : "Not set")</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Take Profit</span>
+                        <span class="value">@(Model.TakeProfit.HasValue ? Model.TakeProfit.Value.ToString("C") : "Not set")</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Setup</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.Setup) ? "—" : Model.Setup)</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Strategy</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.Strategy) ? "—" : Model.Strategy)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: Account & Session + Order Execution -->
+        <div class="info-row-grid">
+            <div class="info-section">
+                <h4><i class="fas fa-user-circle"></i> Account & Session</h4>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">Account Type</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.AccountType) ? "—" : Model.AccountType)</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.PropFirmName))
+                    {
+                        <div class="info-item">
+                            <span class="label">Prop Firm</span>
+                            <span class="value">@Model.PropFirmName</span>
+                        </div>
+                    }
+                    <div class="info-item">
+                        <span class="label">Market Session</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.MarketSession) ? "—" : Model.MarketSession)</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Platform</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.Platform) ? "—" : Model.Platform)</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Risk %</span>
+                        <span class="value">@(Model.RiskPercent.HasValue ? $"{Model.RiskPercent}%" : "—")</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h4><i class="fas fa-exchange-alt"></i> Order Execution</h4>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">Entry Order</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.EntryOrderType) ? "Market" : Model.EntryOrderType)</span>
+                    </div>
+                    @if (Model.LimitPrice.HasValue)
+                    {
+                        <div class="info-item">
+                            <span class="label">Limit Price</span>
+                            <span class="value">@Model.LimitPrice.Value.ToString("C")</span>
+                        </div>
+                    }
+                    @if (Model.StopPrice.HasValue)
+                    {
+                        <div class="info-item">
+                            <span class="label">Stop Price</span>
+                            <span class="value">@Model.StopPrice.Value.ToString("C")</span>
+                        </div>
+                    }
+                    <div class="info-item">
+                        <span class="label">Exit Order</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.ExitOrderType) ? "Market" : Model.ExitOrderType)</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Slippage</span>
+                        <span class="value">@(Model.Slippage.HasValue ? $"{Model.Slippage} pips" : "—")</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Fill Quality</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.FillQuality) ? "—" : Model.FillQuality)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3: Psychology + Notes -->
+        <div class="info-row-grid">
+            <div class="info-section">
+                <h4><i class="fas fa-brain"></i> Trading Psychology</h4>
+                <div class="psychology-scores">
+                    <div class="score-item">
+                        <span class="score-label">Discipline</span>
+                        <div class="score-bar">
+                            <div class="score-fill" style="width: @(Model.DisciplineScore * 10)%"></div>
+                        </div>
+                        <span class="score-value">@Model.DisciplineScore/10</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="score-label">Confidence</span>
+                        <div class="score-bar">
+                            <div class="score-fill confidence" style="width: @(Model.ConfidenceLevel * 10)%"></div>
+                        </div>
+                        <span class="score-value">@Model.ConfidenceLevel/10</span>
+                    </div>
+                    <div class="score-item">
+                        <span class="score-label">Stress Level</span>
+                        <div class="score-bar">
+                            <div class="score-fill stress" style="width: @(Model.StressLevel * 10)%"></div>
+                        </div>
+                        <span class="score-value">@Model.StressLevel/10</span>
+                    </div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">Sleep Quality</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.SleepQuality) ? "—" : Model.SleepQuality)</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Pre-Trade Meal</span>
+                        <span class="value">@(string.IsNullOrEmpty(Model.PreTradeMeal) ? "—" : Model.PreTradeMeal)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section notes-section-full">
+                <h4><i class="fas fa-pen"></i> Notes & Reflection</h4>
+                <div class="notes-content">
+                    @if (!string.IsNullOrEmpty(Model.PreTradeNotes))
+                    {
+                        <div class="note-block">
+                            <span class="note-label"><i class="fas fa-clipboard-list"></i> Pre-Trade Notes</span>
+                            <p>@Model.PreTradeNotes</p>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Mistakes))
+                    {
+                        <div class="note-block">
+                            <span class="note-label"><i class="fas fa-exclamation-triangle"></i> Mistakes Made</span>
+                            <p>@Model.Mistakes</p>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.LessonsLearned))
+                    {
+                        <div class="note-block">
+                            <span class="note-label"><i class="fas fa-graduation-cap"></i> Lessons Learned</span>
+                            <p>@Model.LessonsLearned</p>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Notes))
+                    {
+                        <div class="note-block">
+                            <span class="note-label"><i class="fas fa-sticky-note"></i> Additional Notes</span>
+                            <p>@Model.Notes</p>
+                        </div>
+                    }
+                    @if (string.IsNullOrEmpty(Model.PreTradeNotes) && string.IsNullOrEmpty(Model.Mistakes) && string.IsNullOrEmpty(Model.LessonsLearned) && string.IsNullOrEmpty(Model.Notes))
+                    {
+                        <p class="no-notes">No notes recorded for this trade.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .details-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    /* Header */
+    .details-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 24px 28px;
+    }
+
+    .back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.85rem;
+        transition: color 0.2s;
+        width: fit-content;
+    }
+
+        .back-btn:hover {
+            color: var(--accent-primary);
+        }
+
+    .details-header h1 {
+        font-size: 1.8rem;
+        font-weight: 600;
+        margin: 10px 0 8px 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+        .details-header h1 i {
+            color: var(--accent-primary);
+        }
+
+    .trade-symbol {
+        background: var(--bg-input);
+        padding: 2px 12px;
+        border-radius: 20px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--accent-primary);
+    }
+
+    .trade-direction-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+        .trade-direction-badge.long {
+            background: rgba(0, 212, 170, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(0, 212, 170, 0.3);
+        }
+
+        .trade-direction-badge.short {
+            background: rgba(255, 107, 107, 0.15);
+            color: var(--danger);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+
+    .trade-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: var(--bg-input);
+        color: var(--text-muted);
+    }
+
+        .trade-status-badge.closed {
+            color: var(--success);
+            background: rgba(0, 212, 170, 0.1);
+        }
+
+        .trade-status-badge.open {
+            color: #0d6efd;
+            background: rgba(13, 110, 253, 0.1);
+        }
+
+    .trade-meta-summary {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+        .trade-meta-summary span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .trade-meta-summary i {
+            color: var(--accent-primary);
+            width: 16px;
+        }
+
+    .pnl-summary.positive {
+        color: var(--success);
+    }
+
+    .pnl-summary.negative {
+        color: var(--danger);
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    .btn-edit, .btn-delete {
+        padding: 8px 16px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s;
+        font-size: 0.85rem;
+    }
+
+    .btn-edit {
+        background: rgba(255, 193, 7, 0.1);
+        border: 1px solid #ffc107;
+        color: #ffc107;
+    }
+
+        .btn-edit:hover {
+            background: #ffc107;
+            color: #1a1f2e;
+            transform: translateY(-2px);
+        }
+
+    .btn-delete {
+        background: rgba(255, 107, 107, 0.1);
+        border: 1px solid var(--danger);
+        color: var(--danger);
+    }
+
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    /* Chart Slider */
+    .chart-slider-section {
+        margin-bottom: 30px;
+    }
+
+    .chart-slider-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px 16px 0 0;
+        border-bottom: none;
+    }
+
+        .chart-slider-header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+            .chart-slider-header h3 i {
+                color: var(--accent-primary);
+                margin-right: 8px;
+            }
+
+    .btn-add-chart {
+        padding: 6px 14px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--accent-primary);
+        text-decoration: none;
+        font-size: 0.8rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s;
+    }
+
+        .btn-add-chart:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-1px);
+        }
+
+    .slider-container {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 0 0 16px 16px;
+        padding: 24px;
+    }
+
+    .main-image-container {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .slider-nav {
+        width: 44px;
+        height: 44px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        flex-shrink: 0;
+    }
+
+        .slider-nav:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            transform: scale(1.05);
+        }
+
+    .main-image-wrapper {
+        flex: 1;
+        position: relative;
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--bg-input);
+        aspect-ratio: 16/9;
+    }
+
+        .main-image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+    .image-info {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.75);
+        padding: 8px 14px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        backdrop-filter: blur(4px);
+    }
+
+    .image-title {
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .image-timeframe {
+        font-size: 0.7rem;
+        color: var(--accent-primary);
+        background: rgba(0, 212, 170, 0.2);
+        padding: 2px 10px;
+        border-radius: 12px;
+    }
+
+    .thumbnail-slider-container {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .thumbnail-nav {
+        width: 32px;
+        height: 32px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--text-muted);
+    }
+
+        .thumbnail-nav:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+        }
+
+    .thumbnail-track-wrapper {
+        flex: 1;
+        overflow-x: hidden;
+    }
+
+    .thumbnail-track {
+        display: flex;
+        gap: 12px;
+        transition: transform 0.3s ease;
+    }
+
+    .thumbnail-item {
+        width: 90px;
+        height: 90px;
+        flex-shrink: 0;
+        border-radius: 8px;
+        overflow: hidden;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.2s;
+        position: relative;
+    }
+
+        .thumbnail-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .thumbnail-item.active {
+            border-color: var(--accent-primary);
+            transform: scale(1.05);
+        }
+
+        .thumbnail-item:hover {
+            transform: scale(1.05);
+        }
+
+    .thumbnail-type {
+        position: absolute;
+        bottom: 4px;
+        right: 4px;
+        background: rgba(0, 0, 0, 0.7);
+        border-radius: 4px;
+        padding: 2px 6px;
+        font-size: 0.6rem;
+        color: var(--accent-primary);
+    }
+
+    .image-description {
+        background: var(--bg-input);
+        border-radius: 10px;
+        padding: 12px 16px;
+    }
+
+        .image-description p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+    .no-charts-placeholder {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+        .no-charts-placeholder i {
+            font-size: 4rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .no-charts-placeholder p {
+            margin-bottom: 20px;
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+    .btn-upload-first {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 24px;
+        background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        border-radius: 10px;
+        color: var(--accent-text);
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    /* Trade Info Grid */
+    .trade-info-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .info-row-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .info-section {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 20px 24px;
+    }
+
+        .info-section h4 {
+            margin: 0 0 16px 0;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .info-section h4 i {
+                font-size: 0.9rem;
+            }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-item .label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.3px;
+        }
+
+        .info-item .value {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+            .info-item .value.pnl.positive {
+                color: var(--success);
+            }
+
+            .info-item .value.pnl.negative {
+                color: var(--danger);
+            }
+
+            .info-item .value small {
+                font-size: 0.7rem;
+                opacity: 0.7;
+            }
+
+        .info-item.highlight {
+            background: rgba(0, 212, 170, 0.05);
+            border-radius: 8px;
+            padding: 8px 12px;
+            border-bottom: none;
+        }
+
+    .direction-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        width: fit-content;
+    }
+
+        .direction-badge.long {
+            background: rgba(0, 212, 170, 0.15);
+            color: var(--success);
+        }
+
+        .direction-badge.short {
+            background: rgba(255, 107, 107, 0.15);
+            color: var(--danger);
+        }
+
+    /* Psychology Scores */
+    .psychology-scores {
+        margin-bottom: 16px;
+    }
+
+    .score-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+        .score-item:last-child {
+            margin-bottom: 0;
+        }
+
+    .score-label {
+        width: 80px;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+    }
+
+    .score-bar {
+        flex: 1;
+        height: 6px;
+        background: var(--bg-input);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .score-fill {
+        height: 100%;
+        background: var(--accent-primary);
+        border-radius: 3px;
+        transition: width 0.3s;
+    }
+
+        .score-fill.confidence {
+            background: #1E90FF;
+        }
+
+        .score-fill.stress {
+            background: #FF8C00;
+        }
+
+    .score-value {
+        width: 40px;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-align: right;
+    }
+
+    /* Notes Section */
+    .notes-section-full {
+        grid-column: 1 / -1;
+    }
+
+    .notes-content {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .note-block {
+        background: var(--bg-input);
+        border-radius: 10px;
+        padding: 14px 18px;
+        border-left: 3px solid var(--accent-primary);
+    }
+
+        .note-block .note-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .note-block p {
+            margin: 0;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+        }
+
+    .no-notes {
+        color: var(--text-muted);
+        font-style: italic;
+        margin: 0;
+    }
+
+    /* Responsive */
+    @@media (max-width: 1000px) {
+        .info-row-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .details-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+            .details-header h1 {
+                font-size: 1.4rem;
+            }
+
+        .header-actions {
+            width: 100%;
+        }
+
+        .btn-edit, .btn-delete {
+            flex: 1;
+            justify-content: center;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .thumbnail-item {
+            width: 60px;
+            height: 60px;
+        }
+
+        .slider-nav {
+            width: 32px;
+            height: 32px;
+        }
+
+        .main-image-container {
+            gap: 8px;
+        }
+
+        .trade-meta-summary {
+            font-size: 0.75rem;
+            gap: 12px;
+        }
+
+        .details-container {
+            padding: 12px;
+        }
+
+        .details-header {
+            padding: 16px;
+        }
+
+        .info-section {
+            padding: 16px;
+        }
+    }
+</style>
+
+<script>
+    // Slider functionality
+    let currentIndex = 0;
+    let charts = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(chartData));
+    let thumbnailPosition = 0;
+
+    function updateMainImage(index) {
+        if (!charts || charts.length === 0) return;
+
+        const chart = charts[index];
+        const mainImage = document.getElementById('mainImage');
+        const imageTitle = document.getElementById('imageTitle');
+        const imageTimeframe = document.getElementById('imageTimeframe');
+        const descriptionText = document.getElementById('descriptionText');
+
+        if (mainImage) mainImage.src = chart.imagePath;
+        if (imageTitle) imageTitle.textContent = chart.title || 'Chart';
+        if (imageTimeframe) imageTimeframe.textContent = chart.timeframe || 'N/A';
+        if (descriptionText) descriptionText.textContent = chart.description || 'No description provided.';
+
+        document.querySelectorAll('.thumbnail-item').forEach((item, i) => {
+            item.classList.toggle('active', i === index);
+        });
+
+        currentIndex = index;
+        scrollThumbnailIntoView(index);
+    }
+
+    function scrollThumbnailIntoView(index) {
+        const thumbnailItems = document.querySelectorAll('.thumbnail-item');
+        const track = document.getElementById('thumbnailTrack');
+        if (!track || thumbnailItems.length === 0) return;
+
+        const thumbnailWidth = thumbnailItems[0]?.offsetWidth + 12 || 102;
+        const containerWidth = document.querySelector('.thumbnail-track-wrapper')?.offsetWidth || 400;
+        const itemsPerView = Math.floor(containerWidth / thumbnailWidth);
+        const scrollPosition = Math.max(0, index - Math.floor(itemsPerView / 2)) * thumbnailWidth;
+
+        track.style.transform = `translateX(-${scrollPosition}px)`;
+        thumbnailPosition = scrollPosition;
+    }
+
+    function nextImage() {
+        if (!charts || charts.length === 0) return;
+        currentIndex = (currentIndex + 1) % charts.length;
+        updateMainImage(currentIndex);
+    }
+
+    function prevImage() {
+        if (!charts || charts.length === 0) return;
+        currentIndex = (currentIndex - 1 + charts.length) % charts.length;
+        updateMainImage(currentIndex);
+    }
+
+    function scrollThumbnails(direction) {
+        const track = document.getElementById('thumbnailTrack');
+        const thumbnailItems = document.querySelectorAll('.thumbnail-item');
+        if (!track || thumbnailItems.length === 0) return;
+
+        const thumbnailWidth = thumbnailItems[0]?.offsetWidth + 12 || 102;
+        const maxScroll = Math.max(0, (thumbnailItems.length * thumbnailWidth) - (document.querySelector('.thumbnail-track-wrapper')?.offsetWidth || 400));
+
+        if (direction === 'next') {
+            thumbnailPosition = Math.min(maxScroll, thumbnailPosition + (thumbnailWidth * 3));
+        } else {
+            thumbnailPosition = Math.max(0, thumbnailPosition - (thumbnailWidth * 3));
+        }
+
+        track.style.transform = `translateX(-${thumbnailPosition}px)`;
+    }
+
+    // Event listeners
+    document.getElementById('prevBtn')?.addEventListener('click', prevImage);
+    document.getElementById('nextBtn')?.addEventListener('click', nextImage);
+    document.getElementById('prevThumbBtn')?.addEventListener('click', () => scrollThumbnails('prev'));
+    document.getElementById('nextThumbBtn')?.addEventListener('click', () => scrollThumbnails('next'));
+
+    document.querySelectorAll('.thumbnail-item').forEach((item, index) => {
+        item.addEventListener('click', () => updateMainImage(index));
+    });
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+            prevImage();
+        } else if (e.key === 'ArrowRight') {
+            nextImage();
+        }
+    });
+
+    // Auto-start
+    if (charts && charts.length > 0) {
+        updateMainImage(0);
+    }
+</script>

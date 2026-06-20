@@ -1,0 +1,736 @@
+﻿@model TradeNotes.Models.Trade
+
+@{
+    ViewData["Title"] = "Create New Trade";
+    ViewBag.CurrentPage = "new-trade";
+    Layout = "_Layout";
+}
+
+<link rel="stylesheet" href="~/css/trade-new.css" />
+
+<div class="new-trade-container">
+    <form asp-action="Create" method="post" enctype="multipart/form-data" id="tradeForm">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <!-- DRAFT STATUS INDICATOR -->
+        <div class="draft-status" id="draftStatus">
+            <i class="fas fa-save"></i>
+            <span id="draftMessage">Draft saved</span>
+            <span id="draftTime"></span>
+        </div>
+
+        <!-- 2-COLUMN GRID CONTAINER -->
+        <div class="two-column-grid">
+
+            <!-- CARD 1: ACCOUNT & SESSION -->
+            <div class="form-section full-width-card">
+                <div class="section-header">
+                    <h3><i class="fas fa-user-circle"></i> Account & Session</h3>
+                </div>
+                <div class="section-body">
+                    <!-- Row 1: Account Type | Broker / Firm Name -->
+                    <div class="form-row-grid">
+                        <div class="form-group">
+                            <label>Account Type</label>
+                            <select id="AccountType" name="AccountType" class="form-control" onchange="updateAccountLabel(); saveDraft();">
+                                <option value="">Select Account Type...</option>
+                                <option value="Personal">Personal Account</option>
+                                <option value="PropFirm">Prop Firm Account</option>
+                                <option value="Demo">Demo Account</option>
+                                <option value="Corporate">Corporate Account</option>
+                                <option value="Managed">Managed Account</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label id="AccountLabel">Broker / Firm Name</label>
+                            <input type="text" id="PropFirmName" name="PropFirmName" class="form-control" placeholder="e.g., FTMO, MyFundedFX" oninput="saveDraft()" />
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Currency | Trading Platform -->
+                    <div class="form-row-grid">
+                        <div class="form-group">
+                            <label>Currency</label>
+                            <select id="Currency" name="Currency" class="form-control" onchange="saveDraft(); calculateRiskAmount();">
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
+                                <option value="ZAR" selected>ZAR (R) - South African Rand</option>
+                                <option value="JPY">JPY (¥)</option>
+                                <option value="AUD">AUD (A$)</option>
+                                <option value="CAD">CAD (C$)</option>
+                                <option value="CHF">CHF (Fr)</option>
+                                <option value="CNY">CNY (¥)</option>
+                                <option value="NZD">NZD (NZ$)</option>
+                                <option value="BTC">BTC (₿)</option>
+                                <option value="ETH">ETH (Ξ)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Trading Platform</label>
+                            <select id="Platform" name="Platform" class="form-control" onchange="saveDraft()">
+                                <option value="">Select Platform...</option>
+                                <option>MetaTrader 4</option>
+                                <option>MetaTrader 5</option>
+                                <option>TradingView</option>
+                                <option>cTrader</option>
+                                <option>Thinkorswim</option>
+                                <option>Interactive Brokers</option>
+                                <option>NinjaTrader</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Account Size | Market Session -->
+                    <div class="form-row-grid">
+                        <div class="form-group">
+                            <label>Account Size</label>
+                            <input type="number" id="AccountSize" name="AccountSize" class="form-control" step="0.01" placeholder="e.g., 10000" oninput="saveDraft(); calculateRiskAmount();" />
+                        </div>
+
+                        <div class="form-group">
+                            <label>Market Session</label>
+                            <select id="MarketSession" name="MarketSession" class="form-control" onchange="saveDraft()">
+                                <option value="">Select Session...</option>
+                                <option value="Asian">Asian Session (Tokyo/Singapore)</option>
+                                <option value="London">London Session</option>
+                                <option value="NewYork">New York Session</option>
+                                <option value="Overlap-London-NY">London-New York Overlap</option>
+                                <option value="Overlap-Asian-London">Asian-London Overlap</option>
+                                <option value="OffHours">Off Hours / Quiet Session</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: BASIC TRADE INFORMATION -->
+            <div class="form-section full-width-card">
+                <div class="section-header">
+                    <h3><i class="fas fa-info-circle"></i> Basic Trade Information</h3>
+                </div>
+                <div class="section-body">
+                    <div class="card-two-column">
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label asp-for="Symbol">Symbol / Instrument *</label>
+                                <input asp-for="Symbol" placeholder="e.g., AAPL, BTC-USD, EUR/ZAR" oninput="saveDraft()" />
+                                <span asp-validation-for="Symbol" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Direction *</label>
+                                <div class="dir-buttons">
+                                    <button type="button" class="dir-btn long active" data-dir="Long" onclick="setDirection('Long'); saveDraft();">
+                                        <i class="fas fa-arrow-up"></i> LONG
+                                    </button>
+                                    <button type="button" class="dir-btn short" data-dir="Short" onclick="setDirection('Short'); saveDraft();">
+                                        <i class="fas fa-arrow-down"></i> SHORT
+                                    </button>
+                                </div>
+                                <input type="hidden" asp-for="Type" id="TradeType" value="Long" />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Trade Duration</label>
+                                <select id="TradeDuration" name="TradeDuration" class="form-control" onchange="saveDraft()">
+                                    <option value="">Select Duration...</option>
+                                    <option>Scalp (Seconds - Minutes)</option>
+                                    <option>Intraday (Minutes - Hours)</option>
+                                    <option>Swing (Days - Weeks)</option>
+                                    <option>Position (Weeks - Months)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Entry Date</label>
+                                <div class="date-time-group">
+                                    <input type="date" id="EntryDateOnly" name="EntryDateOnly" class="form-control date-input" onchange="saveDraft()" />
+                                    <input type="time" id="EntryTime" name="EntryTime" class="form-control time-input" step="60" onchange="saveDraft()" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label>Exit Date</label>
+                                <div class="date-time-group">
+                                    <input type="date" id="ExitDateOnly" name="ExitDateOnly" class="form-control date-input" onchange="saveDraft()" />
+                                    <input type="time" id="ExitTime" name="ExitTime" class="form-control time-input" step="60" onchange="saveDraft()" />
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label asp-for="EntryPrice">Entry Price *</label>
+                                <input asp-for="EntryPrice" step="0.01" placeholder="Price at entry" oninput="saveDraft(); calculateRiskReward();" />
+                                <span asp-validation-for="EntryPrice" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label asp-for="ExitPrice">Exit Price</label>
+                                <input asp-for="ExitPrice" step="0.01" placeholder="Price at exit (leave 0 if open)" oninput="saveDraft()" />
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label asp-for="Setup">Trade Setup</label>
+                                <select asp-for="Setup" class="form-control" onchange="saveDraft()">
+                                    <option value="">Select Setup...</option>
+                                    <option>Breakout</option>
+                                    <option>Pullback</option>
+                                    <option>Reversal</option>
+                                    <option>Trend Following</option>
+                                    <option>Range Bound</option>
+                                    <option>News/Event Driven</option>
+                                    <option>Support/Resistance</option>
+                                    <option>Pattern Trading</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label asp-for="Strategy">Strategy Used</label>
+                                <input asp-for="Strategy" placeholder="e.g., 20EMA + RSI, Price Action" oninput="saveDraft()" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 3: RISK MANAGEMENT -->
+            <div class="form-section full-width-card">
+                <div class="section-header">
+                    <h3><i class="fas fa-shield-alt"></i> Risk Management</h3>
+                </div>
+                <div class="section-body">
+                    <div class="card-two-column">
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label asp-for="Quantity">Position Size *</label>
+                                <input asp-for="Quantity" step="0.01" placeholder="e.g., 100 shares, 1 lot" oninput="saveDraft()" />
+                                <span asp-validation-for="Quantity" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Risk % of Account</label>
+                                <input type="number" id="RiskPercent" name="RiskPercent" class="form-control" step="0.5" min="0" max="100" placeholder="e.g., 2" oninput="saveDraft(); calculateRiskAmount();" />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Risk Amount</label>
+                                <input type="text" id="RiskAmount" class="form-control" readonly placeholder="Auto-calculated" />
+                            </div>
+                        </div>
+
+                        <div class="card-col">
+                            <!-- Stop Loss with checkbox -->
+                            <div class="form-group">
+                                <div class="checkbox-with-input">
+                                    <div class="checkbox-row">
+                                        <input type="checkbox" id="StopLossPlaced" name="StopLossPlaced" value="true" onchange="toggleStopLoss(); saveDraft();" />
+                                        <label for="StopLossPlaced">Stop Loss was placed</label>
+                                    </div>
+                                    <div class="input-with-checkbox" id="StopLossContainer">
+                                        <label asp-for="StopLoss">Stop Loss Price</label>
+                                        <input asp-for="StopLoss" step="0.01" placeholder="Enter stop loss price" oninput="saveDraft(); calculateRiskReward();" disabled />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Take Profit with checkbox -->
+                            <div class="form-group">
+                                <div class="checkbox-with-input">
+                                    <div class="checkbox-row">
+                                        <input type="checkbox" id="TakeProfitPlaced" name="TakeProfitPlaced" value="true" onchange="toggleTakeProfit(); saveDraft();" />
+                                        <label for="TakeProfitPlaced">Take Profit was placed</label>
+                                    </div>
+                                    <div class="input-with-checkbox" id="TakeProfitContainer">
+                                        <label asp-for="TakeProfit">Take Profit Price</label>
+                                        <input asp-for="TakeProfit" step="0.01" placeholder="Enter take profit price" oninput="saveDraft(); calculateRiskReward();" disabled />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Risk/Reward Ratio</label>
+                                <input type="text" id="RiskRewardRatio" class="form-control" readonly placeholder="Auto-calculated" />
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label asp-for="Commission">Commission / Fees</label>
+                                <input asp-for="Commission" step="0.01" value="0" oninput="saveDraft()" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 4: ORDER EXECUTION -->
+            <div class="form-section full-width-card">
+                <div class="section-header">
+                    <h3><i class="fas fa-exchange-alt"></i> Order Execution</h3>
+                </div>
+                <div class="section-body">
+                    <div class="card-two-column">
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label>Entry Order Type</label>
+                                <div class="order-type-buttons">
+                                    <button type="button" class="order-btn market-entry active" data-order="Market" onclick="setEntryOrder('Market'); saveDraft();">
+                                        <i class="fas fa-bolt"></i> Market
+                                    </button>
+                                    <button type="button" class="order-btn limit-entry" data-order="Limit" onclick="setEntryOrder('Limit'); saveDraft();">
+                                        <i class="fas fa-chart-line"></i> Limit
+                                    </button>
+                                    <button type="button" class="order-btn stop-entry" data-order="Stop" onclick="setEntryOrder('Stop'); saveDraft();">
+                                        <i class="fas fa-stop-circle"></i> Stop
+                                    </button>
+                                </div>
+                                <input type="hidden" id="EntryOrderType" name="EntryOrderType" value="Market" />
+                            </div>
+
+                            <div class="form-group" id="LimitPriceRow" style="display: none;">
+                                <label>Limit Price</label>
+                                <input type="number" id="LimitPrice" name="LimitPrice" class="form-control" step="0.01" placeholder="Limit price" oninput="saveDraft()" />
+                            </div>
+
+                            <div class="form-group" id="StopPriceRow" style="display: none;">
+                                <label>Stop Price</label>
+                                <input type="number" id="StopPrice" name="StopPrice" class="form-control" step="0.01" placeholder="Stop price" oninput="saveDraft()" />
+                            </div>
+                        </div>
+
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label>Exit Order Type</label>
+                                <div class="order-type-buttons">
+                                    <button type="button" class="order-btn market-exit active" data-exit="Market" onclick="setExitOrder('Market'); saveDraft();">
+                                        <i class="fas fa-bolt"></i> Market
+                                    </button>
+                                    <button type="button" class="order-btn limit-exit" data-exit="Limit" onclick="setExitOrder('Limit'); saveDraft();">
+                                        <i class="fas fa-chart-line"></i> Limit
+                                    </button>
+                                    <button type="button" class="order-btn stop-exit" data-exit="Stop" onclick="setExitOrder('Stop'); saveDraft();">
+                                        <i class="fas fa-stop-circle"></i> Stop
+                                    </button>
+                                    <button type="button" class="order-btn trailing-exit" data-exit="TrailingStop" onclick="setExitOrder('TrailingStop'); saveDraft();">
+                                        <i class="fas fa-chart-simple"></i> Trailing
+                                    </button>
+                                </div>
+                                <input type="hidden" id="ExitOrderType" name="ExitOrderType" value="Market" />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Slippage (pips/points)</label>
+                                <input type="number" id="Slippage" name="Slippage" class="form-control" step="0.1" placeholder="Slippage experienced" oninput="saveDraft()" />
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label>Fill Quality</label>
+                                <select id="FillQuality" name="FillQuality" class="form-control" onchange="saveDraft()">
+                                    <option value="">Select Fill Quality...</option>
+                                    <option value="Excellent">Excellent - Immediate fill</option>
+                                    <option value="Good">Good - Slight slippage</option>
+                                    <option value="Average">Average - Moderate slippage</option>
+                                    <option value="Poor">Poor - Significant slippage</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 5: TRADING PSYCHOLOGY -->
+            <div class="form-section full-width-card">
+                <div class="section-header">
+                    <h3><i class="fas fa-brain"></i> Trading Psychology</h3>
+                    <span class="section-badge">Mental State</span>
+                </div>
+                <div class="section-body">
+                    <div class="card-two-column">
+                        <!-- Left Column -->
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label>Pre-Trade Mental State</label>
+                                <select id="MentalState" name="MentalState" class="form-control" onchange="saveDraft()">
+                                    <option value="">Select State...</option>
+                                    <option value="Focused">🎯 Focused - Ready to trade</option>
+                                    <option value="Neutral">⚖️ Neutral - Calm and balanced</option>
+                                    <option value="Tired">😴 Tired - Low energy</option>
+                                    <option value="Anxious">😰 Anxious - Nervous about the trade</option>
+                                    <option value="Overconfident">💪 Overconfident - Taking unnecessary risks</option>
+                                    <option value="Frustrated">😤 Frustrated - From previous losses</option>
+                                    <option value="Distracted">📱 Distracted - Not fully present</option>
+                                    <option value="Eager">🚀 Eager - Impatient to enter</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Emotional State</label>
+                                <select id="EmotionalState" name="EmotionalState" class="form-control" onchange="saveDraft()">
+                                    <option value="">Select State...</option>
+                                    <option value="Calm">😌 Calm</option>
+                                    <option value="Excited">🤩 Excited</option>
+                                    <option value="Fearful">😨 Fearful</option>
+                                    <option value="Greedy">🤑 Greedy</option>
+                                    <option value="Hopeful">🙏 Hopeful</option>
+                                    <option value="Regretful">😔 Regretful</option>
+                                    <option value="Patient">🧘 Patient</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Why did you enter this trade really?</label>
+                                <textarea id="TradeEntryReason" name="TradeEntryReason" class="form-control" rows="3" placeholder="Be honest with yourself - what was the real reason you took this trade?" oninput="saveDraft()"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Right Column -->
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label>Sleep Quality</label>
+                                <div class="sleep-buttons">
+                                    <button type="button" class="sleep-btn" data-sleep="Poor" onclick="setSleepQuality('Poor'); saveDraft();">
+                                        <i class="fas fa-moon"></i> Poor
+                                    </button>
+                                    <button type="button" class="sleep-btn" data-sleep="Fair" onclick="setSleepQuality('Fair'); saveDraft();">
+                                        <i class="fas fa-cloud-moon"></i> Fair
+                                    </button>
+                                    <button type="button" class="sleep-btn" data-sleep="Good" onclick="setSleepQuality('Good'); saveDraft();">
+                                        <i class="fas fa-sun"></i> Good
+                                    </button>
+                                    <button type="button" class="sleep-btn" data-sleep="Excellent" onclick="setSleepQuality('Excellent'); saveDraft();">
+                                        <i class="fas fa-star"></i> Excellent
+                                    </button>
+                                </div>
+                                <input type="hidden" asp-for="SleepQuality" id="SleepQuality" />
+                            </div>
+
+                            <div class="form-group">
+                                <label>Pre-Trade Meal</label>
+                                <select id="PreTradeMeal" name="PreTradeMeal" class="form-control" onchange="saveDraft()">
+                                    <option value="">Select...</option>
+                                    <option>None - Trading fasted</option>
+                                    <option>Light snack</option>
+                                    <option>Regular meal</option>
+                                    <option>Heavy meal</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Impulse Control</label>
+                                <select id="ImpulseControl" name="ImpulseControl" class="form-control" onchange="saveDraft()">
+                                    <option value="">Select...</option>
+                                    <option value="Excellent">🟢 Excellent - Followed plan strictly</option>
+                                    <option value="Good">🟡 Good - Minor deviations</option>
+                                    <option value="Fair">🟠 Fair - Some impulse trades</option>
+                                    <option value="Poor">🔴 Poor - Many impulse decisions</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Risk Tolerance</label>
+                                <select id="RiskTolerance" name="RiskTolerance" class="form-control" onchange="saveDraft()">
+                                    <option value="">Select...</option>
+                                    <option value="Conservative">🛡️ Conservative - Small positions</option>
+                                    <option value="Moderate">⚖️ Moderate - Balanced approach</option>
+                                    <option value="Aggressive">⚔️ Aggressive - Large positions</option>
+                                    <option value="Reckless">💀 Reckless - Excessive risk</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full Width - Emotional Scores with Dynamic Sliders -->
+                    <div class="form-row-grid" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+                        <div class="form-group">
+                            <label>Confidence Level (1-10)</label>
+                            <div class="slider-container">
+                                <input asp-for="ConfidenceLevel" type="range" min="1" max="10" class="slider confidence" onchange="saveDraft(); updateSliderValue(this)" />
+                                <span class="slider-value">5</span>
+                            </div>
+                            <div class="slider-labels">
+                                <span>Uncertain</span>
+                                <span>Very Confident</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Stress Level (1-10)</label>
+                            <div class="slider-container">
+                                <input asp-for="StressLevel" type="range" min="1" max="10" class="slider stress" onchange="saveDraft(); updateSliderValue(this)" />
+                                <span class="slider-value">5</span>
+                            </div>
+                            <div class="slider-labels">
+                                <span>Relaxed</span>
+                                <span>Highly Stressed</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full Width - Checkboxes with Improved Styling -->
+                    <div class="psychology-checkboxes" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+                        <div class="checkbox-grid">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="FollowedPlan" name="FollowedPlan" value="true" onchange="saveDraft()" />
+                                <label for="FollowedPlan">✅ I followed my trading plan</label>
+                            </div>
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="JournaledTrade" name="JournaledTrade" value="true" onchange="saveDraft()" />
+                                <label for="JournaledTrade">📝 I journaled this trade in real-time</label>
+                            </div>
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="ReviewedRules" name="ReviewedRules" value="true" onchange="saveDraft()" />
+                                <label for="ReviewedRules">📋 I reviewed my trading rules before entry</label>
+                            </div>
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="TookBreaks" name="TookBreaks" value="true" onchange="saveDraft()" />
+                                <label for="TookBreaks">🧘 I took breaks during the session</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 6: CHART IMAGES -->
+            <div class="form-section full-width-card chart-section">
+                <div class="section-header">
+                    <h3><i class="fas fa-image"></i> Chart Images</h3>
+                    <span class="section-badge">Optional</span>
+                </div>
+                <div class="section-body">
+                    <div class="chart-tabs">
+                        <button type="button" class="chart-tab active" data-tab="pretrade">
+                            <i class="fas fa-search"></i> Pre-Trade
+                        </button>
+                        <button type="button" class="chart-tab" data-tab="entry">
+                            <i class="fas fa-sign-in-alt"></i> Entry
+                        </button>
+                        <button type="button" class="chart-tab" data-tab="exit">
+                            <i class="fas fa-sign-out-alt"></i> Exit
+                        </button>
+                        <button type="button" class="chart-tab" data-tab="highertf">
+                            <i class="fas fa-clock"></i> Higher TF
+                        </button>
+                        <button type="button" class="chart-tab" data-tab="analysis">
+                            <i class="fas fa-chart-bar"></i> Analysis
+                        </button>
+                    </div>
+
+                    <!-- Pre-Trade Chart Tab -->
+                    <div id="pretrade-tab" class="chart-tab-content active">
+                        <div class="chart-upload-area">
+                            <div class="upload-container" id="pretradeUploadContainer">
+                                <div class="upload-dropzone" onclick="document.getElementById('pretradeInput').click()">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <p>Click to upload</p>
+                                    <small>PNG, JPG up to 10MB</small>
+                                </div>
+                                <input type="file" id="pretradeInput" class="chart-file-input" accept="image/*" multiple name="pretradeFiles" onchange="handleFileUpload('pretrade', this)" />
+
+                                <div class="chart-slider-wrapper" id="pretradeSliderWrapper" style="display: none;">
+                                    <div class="chart-slider-track" id="pretradeSliderTrack"></div>
+                                </div>
+                            </div>
+
+                            <div class="chart-metadata">
+                                <input type="text" id="pretradeTitle" name="pretradeTitle" class="form-control" placeholder="Chart Title" oninput="saveDraft()" />
+                                <select id="pretradeTimeframe" name="pretradeTimeframe" class="form-control" onchange="saveDraft()">
+                                    <option value="">Timeframe</option>
+                                    <option>1min</option>
+                                    <option>5min</option>
+                                    <option>15min</option>
+                                    <option>30min</option>
+                                    <option>1h</option>
+                                    <option>4h</option>
+                                    <option>1d</option>
+                                    <option>1w</option>
+                                    <option>1M</option>
+                                </select>
+                                <textarea id="pretradeDesc" name="pretradeDesc" class="form-control" rows="2" placeholder="Chart description..." oninput="saveDraft()"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Entry Chart Tab -->
+                    <div id="entry-tab" class="chart-tab-content">
+                        <div class="chart-upload-area">
+                            <div class="upload-container" id="entryUploadContainer">
+                                <div class="upload-dropzone" onclick="document.getElementById('entryInput').click()">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <p>Click to upload</p>
+                                    <small>PNG, JPG up to 10MB</small>
+                                </div>
+                                <input type="file" id="entryInput" class="chart-file-input" accept="image/*" multiple name="entryFiles" onchange="handleFileUpload('entry', this)" />
+
+                                <div class="chart-slider-wrapper" id="entrySliderWrapper" style="display: none;">
+                                    <div class="chart-slider-track" id="entrySliderTrack"></div>
+                                </div>
+                            </div>
+
+                            <div class="chart-metadata">
+                                <input type="text" id="entryTitle" name="entryTitle" class="form-control" placeholder="Chart Title" oninput="saveDraft()" />
+                                <select id="entryTimeframe" name="entryTimeframe" class="form-control" onchange="saveDraft()">
+                                    <option value="">Timeframe</option>
+                                    <option>1min</option>
+                                    <option>5min</option>
+                                    <option>15min</option>
+                                    <option>30min</option>
+                                    <option>1h</option>
+                                    <option>4h</option>
+                                    <option>1d</option>
+                                    <option>1w</option>
+                                </select>
+                                <textarea id="entryDesc" name="entryDesc" class="form-control" rows="2" placeholder="Entry description..." oninput="saveDraft()"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Exit Chart Tab -->
+                    <div id="exit-tab" class="chart-tab-content">
+                        <div class="chart-upload-area">
+                            <div class="upload-container" id="exitUploadContainer">
+                                <div class="upload-dropzone" onclick="document.getElementById('exitInput').click()">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <p>Click to upload</p>
+                                    <small>PNG, JPG up to 10MB</small>
+                                </div>
+                                <input type="file" id="exitInput" class="chart-file-input" accept="image/*" multiple name="exitFiles" onchange="handleFileUpload('exit', this)" />
+
+                                <div class="chart-slider-wrapper" id="exitSliderWrapper" style="display: none;">
+                                    <div class="chart-slider-track" id="exitSliderTrack"></div>
+                                </div>
+                            </div>
+
+                            <div class="chart-metadata">
+                                <input type="text" id="exitTitle" name="exitTitle" class="form-control" placeholder="Chart Title" oninput="saveDraft()" />
+                                <select id="exitTimeframe" name="exitTimeframe" class="form-control" onchange="saveDraft()">
+                                    <option value="">Timeframe</option>
+                                    <option>1min</option>
+                                    <option>5min</option>
+                                    <option>15min</option>
+                                    <option>30min</option>
+                                    <option>1h</option>
+                                    <option>4h</option>
+                                    <option>1d</option>
+                                    <option>1w</option>
+                                </select>
+                                <textarea id="exitDesc" name="exitDesc" class="form-control" rows="2" placeholder="Exit description..." oninput="saveDraft()"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Higher Timeframe Tab -->
+                    <div id="highertf-tab" class="chart-tab-content">
+                        <div class="chart-upload-area">
+                            <div class="upload-container" id="highertfUploadContainer">
+                                <div class="upload-dropzone" onclick="document.getElementById('highertfInput').click()">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <p>Click to upload</p>
+                                    <small>PNG, JPG up to 10MB</small>
+                                </div>
+                                <input type="file" id="highertfInput" class="chart-file-input" accept="image/*" multiple name="highertfFiles" onchange="handleFileUpload('highertf', this)" />
+
+                                <div class="chart-slider-wrapper" id="highertfSliderWrapper" style="display: none;">
+                                    <div class="chart-slider-track" id="highertfSliderTrack"></div>
+                                </div>
+                            </div>
+
+                            <div class="chart-metadata">
+                                <input type="text" id="highertfTitle" name="highertfTitle" class="form-control" placeholder="Chart Title" oninput="saveDraft()" />
+                                <select id="highertfTimeframe" name="highertfTimeframe" class="form-control" onchange="saveDraft()">
+                                    <option value="">Timeframe</option>
+                                    <option>4h</option>
+                                    <option>1d</option>
+                                    <option>1w</option>
+                                    <option>1M</option>
+                                </select>
+                                <textarea id="highertfDesc" name="highertfDesc" class="form-control" rows="2" placeholder="Higher timeframe context..." oninput="saveDraft()"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Tab -->
+                    <div id="analysis-tab" class="chart-tab-content">
+                        <div class="chart-upload-area">
+                            <div class="upload-container" id="analysisUploadContainer">
+                                <div class="upload-dropzone" onclick="document.getElementById('analysisInput').click()">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                    <p>Click to upload</p>
+                                    <small>PNG, JPG up to 10MB</small>
+                                </div>
+                                <input type="file" id="analysisInput" class="chart-file-input" accept="image/*" multiple name="analysisFiles" onchange="handleFileUpload('analysis', this)" />
+
+                                <div class="chart-slider-wrapper" id="analysisSliderWrapper" style="display: none;">
+                                    <div class="chart-slider-track" id="analysisSliderTrack"></div>
+                                </div>
+                            </div>
+
+                            <div class="chart-metadata">
+                                <input type="text" id="analysisTitle" name="analysisTitle" class="form-control" placeholder="Chart Title" oninput="saveDraft()" />
+                                <textarea id="analysisDesc" name="analysisDesc" class="form-control" rows="2" placeholder="Analysis notes..." oninput="saveDraft()"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 7: TRADE REFLECTION -->
+            <div class="form-section full-width-card">
+                <div class="section-header">
+                    <h3><i class="fas fa-pen"></i> Trade Reflection</h3>
+                </div>
+                <div class="section-body reflection-body">
+                    <div class="card-two-column">
+                        <!-- Left Column -->
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label asp-for="Mistakes">Mistakes Made</label>
+                                <textarea asp-for="Mistakes" class="form-control" rows="4" placeholder="What went wrong? What could have been done better?" oninput="saveDraft()"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Right Column -->
+                        <div class="card-col">
+                            <div class="form-group">
+                                <label asp-for="LessonsLearned">Lessons Learned</label>
+                                <textarea asp-for="LessonsLearned" class="form-control" rows="4" placeholder="Key takeaways from this trade..." oninput="saveDraft()"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Discipline Score - Full Width below -->
+                    <div class="reflection-discipline">
+                        <label>Discipline Score (1-10)</label>
+                        <div class="slider-container">
+                            <input asp-for="DisciplineScore" type="range" min="1" max="10" class="slider discipline" onchange="saveDraft(); updateSliderValue(this)" />
+                            <span class="slider-value">5</span>
+                        </div>
+                        <div class="slider-labels">
+                            <span>Emotional</span>
+                            <span>Rules Based</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit Buttons at Bottom Right -->
+        <div class="form-actions">
+            <button type="button" class="btn-draft" onclick="saveDraft()">
+                <i class="fas fa-save"></i> Save Draft
+            </button>
+            <a asp-action="Dashboard" class="btn-cancel">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+            <button type="submit" class="btn-save">
+                <i class="fas fa-check"></i> Submit Trade
+            </button>
+        </div>
+    </form>
+</div>
+
+<script src="~/js/trade-new.js"></script>

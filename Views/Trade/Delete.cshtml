@@ -1,0 +1,50 @@
+﻿@model TradeNotes.Models.Trade
+
+@{
+    ViewData["Title"] = "Delete Trade";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h3 class="mb-0">Delete Trade</h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> Are you sure you want to delete this trade?
+                    </div>
+
+                    <dl class="row">
+                        <dt class="col-sm-4">Symbol</dt>
+                        <dd class="col-sm-8">@Model.Symbol</dd>
+
+                        <dt class="col-sm-4">Type</dt>
+                        <dd class="col-sm-8">@Model.Type</dd>
+
+                        <dt class="col-sm-4">Entry Date</dt>
+                        <dd class="col-sm-8">@Model.EntryDate.ToString("MM/dd/yyyy HH:mm")</dd>
+
+                        <dt class="col-sm-4">Entry Price</dt>
+                        <dd class="col-sm-8">@Model.EntryPrice.ToString("C")</dd>
+
+                        <dt class="col-sm-4">Exit Price</dt>
+                        <dd class="col-sm-8">@(Model.ExitPrice > 0 ? Model.ExitPrice.ToString("C") : "Open")</dd>
+
+                        <dt class="col-sm-4">P&L</dt>
+                        <dd class="col-sm-8 @(Model.ProfitLoss >= 0 ? "text-success" : "text-danger")">
+                            @Model.ProfitLoss.ToString("C")
+                        </dd>
+                    </dl>
+
+                    <form asp-action="Delete">
+                        <input type="hidden" asp-for="Id" />
+                        <button type="submit" class="btn btn-danger">Confirm Delete</button>
+                        <a asp-action="Dashboard" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

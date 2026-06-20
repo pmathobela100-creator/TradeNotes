@@ -1,0 +1,53 @@
+﻿@{
+    ViewData["Title"] = "Settings";
+    ViewBag.CurrentPage = "settings";
+    Layout = "_Layout";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-cog"></i> Settings
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> Settings panel coming soon!
+                    </div>
+
+                    <div class="list-group">
+                        <div class="list-group-item bg-dark text-white">
+                            <i class="fas fa-chart-line"></i> Default Risk Percentage
+                            <input type="number" class="form-control mt-2" placeholder="2" step="0.5" />
+                        </div>
+                        <div class="list-group-item bg-dark text-white">
+                            <i class="fas fa-building"></i> Default Account Type
+                            <select class="form-control mt-2">
+                                <option>Personal</option>
+                                <option>Prop Firm</option>
+                                <option>Demo</option>
+                            </select>
+                        </div>
+                        <div class="list-group-item bg-dark text-white">
+                            <i class="fas fa-globe"></i> Default Market Session
+                            <select class="form-control mt-2">
+                                <option>London</option>
+                                <option>New York</option>
+                                <option>Asian</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button class="btn btn-primary" onclick="showToast('Settings saved!', 'success')">
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

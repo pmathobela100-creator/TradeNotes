@@ -1,0 +1,20 @@
+﻿@{
+    var currentPage = ViewBag.CurrentPage ?? "dashboard";
+}
+
+<!-- Left Sidebar -->
+<div class="left-sidebar">
+    <div class="nav-item @(currentPage == "dashboard" ? "active" : "")" data-tooltip="Dashboard" onclick="location.href='@Url.Action("Dashboard", "Trade")'">
+        <i class="fas fa-chart-pie"></i>
+    </div>
+
+    <div class="nav-item @(currentPage == "new-trade" ? "active" : "")" data-tooltip="New Trade" onclick="location.href='@Url.Action("New", "Trade")'">
+        <i class="fas fa-plus-circle"></i>
+    </div>
+
+    <div style="flex: 1;"></div>
+
+    <div class="nav-item @(currentPage == "settings" ? "active" : "")" data-tooltip="Settings" onclick="location.href='@Url.Action("Settings", "Trade")'">
+        <i class="fas fa-cog"></i>
+    </div>
+</div>

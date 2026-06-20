@@ -1,0 +1,13 @@
+﻿/* ==================== TRADE NOTES - NEW TRADE PAGE STYLES ==================== */
+/* Import all component styles */
+
+@import url('trade-new/main.css');
+@import url('trade-new/draft.css');
+@import url('trade-new/sections.css');
+@import url('trade-new/forms.css');
+@import url('trade-new/buttons.css');
+@import url('trade-new/checkboxes.css');
+@import url('trade-new/sliders.css');
+@import url('trade-new/charts.css');
+@import url('trade-new/actions.css');
+@import url('trade-new/responsive.css');
